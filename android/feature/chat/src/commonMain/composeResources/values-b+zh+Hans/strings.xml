@@ -289,4 +289,5 @@
     <string name="chat_btw_loading">正在准备回答…</string>
     <string name="chat_btw_question">你的问题</string>
     <string name="chat_btw_ready">回答已就绪</string>
+    <string name="chat_attach_paste">Paste image</string>
 </resources>

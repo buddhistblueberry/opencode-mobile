@@ -308,4 +308,5 @@
     <string name="chat_btw_loading">Antwort wird vorbereitet…</string>
     <string name="chat_btw_question">Deine Frage</string>
     <string name="chat_btw_ready">Antwort bereit</string>
+    <string name="chat_attach_paste">Paste image</string>
 </resources>

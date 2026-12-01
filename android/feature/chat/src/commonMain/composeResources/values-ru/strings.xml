@@ -346,4 +346,5 @@
     <string name="chat_btw_loading">Подготовка ответа…</string>
     <string name="chat_btw_question">Ваш вопрос</string>
     <string name="chat_btw_ready">Ответ готов</string>
+    <string name="chat_attach_paste">Paste image</string>
 </resources>

@@ -289,4 +289,5 @@
     <string name="chat_btw_loading">回答を準備中…</string>
     <string name="chat_btw_question">質問内容</string>
     <string name="chat_btw_ready">回答の準備完了</string>
+    <string name="chat_attach_paste">Paste image</string>
 </resources>

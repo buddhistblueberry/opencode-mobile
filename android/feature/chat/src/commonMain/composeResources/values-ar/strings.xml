@@ -384,4 +384,5 @@
     <string name="chat_btw_loading">جارٍ تحضير الإجابة…</string>
     <string name="chat_btw_question">سؤالك</string>
     <string name="chat_btw_ready">الإجابة جاهزة</string>
+    <string name="chat_attach_paste">Paste image</string>
 </resources>

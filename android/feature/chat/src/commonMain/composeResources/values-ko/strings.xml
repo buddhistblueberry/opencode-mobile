@@ -289,4 +289,5 @@
     <string name="chat_btw_loading">답변 준비 중…</string>
     <string name="chat_btw_question">질문 내용</string>
     <string name="chat_btw_ready">답변 준비 완료</string>
+    <string name="chat_attach_paste">Paste image</string>
 </resources>
