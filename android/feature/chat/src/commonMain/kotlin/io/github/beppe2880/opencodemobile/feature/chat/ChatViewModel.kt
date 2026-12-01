@@ -52,6 +52,7 @@ import io.github.beppe2880.opencodemobile.core.ui.text.UiText
 import io.github.beppe2880.opencodemobile.core.ui.text.toUiText
 import io.github.beppe2880.opencodemobile.feature.chat.resources.Res
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attachment_failed
+import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attachments_limit
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_btw_text_only
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_export_failed
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_nothing_to_redo
@@ -390,7 +391,16 @@ class ChatViewModel(
                 s.copy(toggledPermissions = s.toggledPermissions.toggle(event.requestId, event.collapsed != s.permissionsCollapsedByDefault))
             }
             ChatEvent.Back -> sendEffect(ChatEffect.NavigateBack)
-            is ChatEvent.AddAttachments -> updateState { s -> s.copy(attachments = (s.attachments + event.attachments).distinctBy { it.uri }) }
+            is ChatEvent.AddAttachments -> {
+                val merged = (state.value.attachments + event.attachments).distinctBy { it.uri }
+                val uploads = merged.filter { it.mention == null }
+                // Mentions are files the prompt references, not uploads: they never count.
+                val kept = merged.filter { it.mention != null } + uploads.take(AttachmentLimits.MAX_PICKED)
+                updateState { it.copy(attachments = kept) }
+                if (uploads.size > AttachmentLimits.MAX_PICKED) {
+                    sendEffect(ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachments_limit, listOf(AttachmentLimits.MAX_PICKED))))
+                }
+            }
             is ChatEvent.RemoveAttachment -> updateState { s -> s.copy(attachments = s.attachments.filterNot { it.uri == event.uri }) }
             is ChatEvent.PreviewAttachment -> previewAttachment(event.uri)
             is ChatEvent.OpenImage -> openImage(event.messageId, event.index)
