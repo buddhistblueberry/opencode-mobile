@@ -38,7 +38,8 @@ internal actual fun rememberComposerContentReceiver(onRead: (List<PromptAttachme
             }
             if (uris.isNotEmpty()) {
                 // Kept referenced while reading: the IME grants the URI permission to this content.
-                @Suppress("UNUSED_VARIABLE") val held = content
+                @Suppress("UNUSED_VARIABLE")
+                val held = content
                 scope.launch {
                     currentOnRead(withContext(Dispatchers.IO) { uris.map { AttachmentReader.read(resolver, it) } })
                 }
