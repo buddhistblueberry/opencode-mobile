@@ -19,7 +19,7 @@ import platform.posix.memcpy
  * Reads images from the system pasteboard, processes them, and adds as attachments.
  */
 @Composable
-internal actual fun rememberPasteImageAction(onAttachments: (List<PromptAttachment?>) -> Unit): () -> Unit {
+internal actual fun rememberPasteImageAction(onAttachments: (List<PromptAttachment?>) -> Unit): (() -> Unit)? {
     val scope = rememberCoroutineScope()
 
     return remember {
