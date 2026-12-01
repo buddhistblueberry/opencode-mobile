@@ -118,8 +118,8 @@ import io.github.beppe2880.opencodemobile.core.ui.theme.OcTheme
 import io.github.beppe2880.opencodemobile.feature.chat.resources.Res
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attach
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attach_file
-import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attach_photo
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attach_paste
+import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attach_photo
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_btw_ask
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_composer_placeholder
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_dictation_listening
