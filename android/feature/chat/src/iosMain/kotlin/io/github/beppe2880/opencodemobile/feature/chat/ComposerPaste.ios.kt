@@ -10,6 +10,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageJPEGRepresentation
@@ -26,21 +27,33 @@ import platform.UIKit.UIPasteboard
 internal actual fun rememberPasteImageAction(onAttachments: (List<PromptAttachment?>) -> Unit): (() -> Unit)? {
     val scope = rememberCoroutineScope()
     val currentOnAttachments by rememberUpdatedState(onAttachments)
+    val mutex = remember { Mutex() }
 
-    return remember(scope) {
+    return remember(scope, mutex) {
         {
             scope.launch {
-                val images = UIPasteboard.generalPasteboard.images ?: return@launch
-                if (images.isEmpty()) return@launch
+                if (!mutex.tryLock()) return@launch
+                try {
+                    val images = UIPasteboard.generalPasteboard.images ?: return@launch
+                    if (images.isEmpty()) return@launch
 
-                val attachments: List<PromptAttachment?> = withContext(Dispatchers.IO) {
-                    images.map { image ->
-                        val uiImage = image as? UIImage ?: return@map null
-                        val jpegData = UIImageJPEGRepresentation(uiImage, 0.9) ?: return@map null
-                        AttachmentEncoder.encode(jpegData, "image/jpeg", "pasted_image.jpg")
-                    }
+                    val attachments: List<PromptAttachment?> =
+                        withContext(Dispatchers.IO) {
+                            images.map { image ->
+                                val uiImage = image as? UIImage ?: return@map null
+                                val jpegData =
+                                    UIImageJPEGRepresentation(
+                                        uiImage,
+                                        AttachmentLimits.JPEG_QUALITY / 100.0,
+                                    )
+                                        ?: return@map null
+                                AttachmentEncoder.encode(jpegData, "image/jpeg", "pasted_image.jpg")
+                            }
+                        }
+                    currentOnAttachments(attachments)
+                } finally {
+                    mutex.unlock()
                 }
-                currentOnAttachments(attachments)
             }
         }
     }
