@@ -1,6 +1,5 @@
 package io.github.beppe2880.opencodemobile.feature.chat
 
-import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.content.MediaType
 import androidx.compose.foundation.content.consume
@@ -26,22 +25,27 @@ internal actual fun rememberComposerContentReceiver(onRead: (List<PromptAttachme
     val currentOnRead by rememberUpdatedState(onRead)
     return remember(resolver, scope) {
         Modifier.contentReceiver { content ->
-            // Text and anything else keep their default handling.
+            // Text and anything else keep their default handling: a text paste still lands as text.
             if (!content.hasMediaType(MediaType.Image)) return@contentReceiver content
-            val uris = mutableListOf<Uri>()
+            val received = mutableListOf<AttachmentReader.Received>()
+            var failed = false
             val remaining = content.consume { item ->
                 val uri = item.uri ?: return@consume false
-                val type = resolver.getType(uri) ?: return@consume false
-                if (!type.startsWith("image/")) return@consume false
-                uris += uri
+                // The sending app decides its own type; a provider that throws loses only its item.
+                val type = runCatching { resolver.getType(uri) }.getOrNull()
+                if (type?.lowercase()?.startsWith("image/") != true) return@consume false
+                // A pasted image is readable only while this callback runs: copy the bytes now,
+                // downsample and encode after it returns. A failed read is reported, never dropped.
+                val file = AttachmentReader.snapshot(resolver, uri, type)
+                if (file == null) failed = true else received += file
                 true
             }
-            if (uris.isNotEmpty()) {
-                // Kept referenced while reading: the IME grants the URI permission to this content.
-                @Suppress("UNUSED_VARIABLE")
-                val held = content
+            if (received.isNotEmpty() || failed) {
                 scope.launch {
-                    currentOnRead(withContext(Dispatchers.IO) { uris.map { AttachmentReader.read(resolver, it) } })
+                    val attachments = withContext(Dispatchers.IO) { received.map { AttachmentReader.encode(it) } }
+                    val result = attachments.toMutableList<PromptAttachment?>()
+                    if (failed) result += null
+                    currentOnRead(result)
                 }
             }
             remaining

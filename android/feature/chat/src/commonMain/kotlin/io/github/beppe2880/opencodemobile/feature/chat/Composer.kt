@@ -39,6 +39,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Mic
@@ -65,8 +68,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,9 +92,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.beppe2880.opencodemobile.core.domain.Agent
@@ -143,6 +146,7 @@ import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_voice_reco
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_voice_retry
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_voice_stop
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_voice_transcribing
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 
 /** Bottom composer card: attachments, text input, agent + model selectors, send / stop. */
@@ -218,25 +222,54 @@ internal fun Composer(
                     keyboard?.show()
                 }
             }
-            val quoteStyle = remember(c) { QuoteVisualTransformation(SpanStyle(color = c.textMuted)) }
+            val quoteStyle = remember(c) { QuoteOutputTransformation(SpanStyle(color = c.textMuted)) }
             // Pasting a screenshot, or inserting a clipboard image from the keyboard, attaches it.
             val contentReceiver = rememberComposerContentReceiver { read ->
                 if (read.any { it == null }) onEvent(ChatEvent.AttachmentFailed)
                 read.filterNotNull().takeIf { it.isNotEmpty() }?.let { onEvent(ChatEvent.AddAttachments(it)) }
             }
-            // Keeps the selection; when the ViewModel rewrites the draft (picked mention or
-            // command, reverted prompt) the cursor moves to the end of the new text.
-            var field by remember { mutableStateOf(TextFieldValue(state.draft, TextRange(state.draft.length))) }
-            val value = if (field.text == state.draft) field else TextFieldValue(state.draft, TextRange(state.draft.length))
-            LaunchedEffect(value) { field = value }
+            // The field keeps its own selection. When the ViewModel rewrites the draft (picked
+            // mention or command, reverted prompt, send) the new text replaces it, cursor at the end.
+            val text = rememberTextFieldState(state.draft)
+            LaunchedEffect(state.draft) {
+                if (text.text.toString() != state.draft) {
+                    text.edit {
+                        replace(0, length, state.draft)
+                        placeCursorAfterCharAt(length)
+                    }
+                }
+            }
+            // Typing, pasting and the keyboard report through the field; the ViewModel follows.
+            val draft by rememberUpdatedState(state.draft)
+            LaunchedEffect(text) {
+                snapshotFlow { text.text.toString() }
+                    .distinctUntilChanged()
+                    .collect { if (it != draft) onEvent(ChatEvent.DraftChanged(it)) }
+            }
             // A cloud transcript goes where the cursor is, ready to edit; it is never sent by itself.
             voice?.transcript?.let { pending ->
                 LaunchedEffect(pending.id) {
-                    val current = if (field.text == state.draft) field else TextFieldValue(state.draft, TextRange(state.draft.length))
-                    val (text, cursor) = insertSpoken(current.text, current.selection.min, current.selection.max, pending.text)
-                    field = TextFieldValue(text, TextRange(cursor))
-                    onEvent(ChatEvent.DraftChanged(text))
+                    val (spoken, cursor) = insertSpoken(text.text.toString(), text.selection.min, text.selection.max, pending.text)
+                    text.edit {
+                        replace(0, length, spoken)
+                        placeCursorAfterCharAt(cursor)
+                    }
+                    onEvent(ChatEvent.DraftChanged(spoken))
                     onVoice(VoiceInputEvent.TranscriptInserted(pending.id))
+                }
+            }
+            // The placeholder is a decoration of the field, like the decoration box it replaces.
+            val decorator = remember(placeholder, c) {
+                object : TextFieldDecorator {
+                    @Composable
+                    override fun Decoration(innerTextField: @Composable () -> Unit) {
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (text.text.isEmpty()) {
+                                Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = c.textFaint)
+                            }
+                            innerTextField()
+                        }
+                    }
                 }
             }
             // With the waveform style the message box itself becomes the recorder, then a
@@ -249,17 +282,7 @@ internal fun Composer(
                 when (mode) {
                     BoxMode.Editor -> {
                         BasicTextField(
-                            value = value,
-                            onValueChange = {
-                                field = it
-                                if (it.text != state.draft) onEvent(ChatEvent.DraftChanged(it.text))
-                            },
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.textBase),
-                            cursorBrush = SolidColor(c.bgAccent),
-                            visualTransformation = quoteStyle,
-                            minLines = 1,
-                            maxLines = 6,
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            state = text,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(end = OcSpacing.sm, top = OcSpacing.xs, bottom = OcSpacing.xs)
@@ -268,14 +291,12 @@ internal fun Composer(
                                 .semantics { contentDescription = placeholder }
                                 .then(contentReceiver)
                                 .testTag("chat_composer_field"),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterStart) {
-                                    if (state.draft.isEmpty()) {
-                                        Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = c.textFaint)
-                                    }
-                                    inner()
-                                }
-                            },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.textBase),
+                            cursorBrush = SolidColor(c.bgAccent),
+                            outputTransformation = quoteStyle,
+                            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 6),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            decorator = decorator,
                         )
                     }
                     BoxMode.Held -> HeldRecorderBar(elapsedMs, level, reducedMotion, holdCancel)
