@@ -152,8 +152,12 @@ internal fun BottomArea(
             onEvent,
             onAttachPhoto,
             onAttachFile,
-            onPaste = rememberPasteImageAction { attachments -> attachments.filterNotNull().takeIf { it.isNotEmpty() }?.let { onEvent(ChatEvent.AddAttachments(it)) } },
-            onAttachments = { attachments -> attachments.filterNotNull().takeIf { it.isNotEmpty() }?.let { onEvent(ChatEvent.AddAttachments(it)) } },
+            onPaste = rememberPasteImageAction { attachments ->
+                attachments.filterNotNull().takeIf { it.isNotEmpty() }?.let { onEvent(ChatEvent.AddAttachments(it)) }
+            },
+            onAttachments = { attachments ->
+                attachments.filterNotNull().takeIf { it.isNotEmpty() }?.let { onEvent(ChatEvent.AddAttachments(it)) }
+            },
             modifier = Modifier.editable(SettingsPart.ComposerBox, editMode),
             voice = voice,
             onDictate = onDictate,
