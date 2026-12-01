@@ -50,6 +50,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Mic
@@ -118,6 +119,7 @@ import io.github.beppe2880.opencodemobile.feature.chat.resources.Res
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attach
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attach_file
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attach_photo
+import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_attach_paste
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_btw_ask
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_composer_placeholder
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_dictation_listening
@@ -157,6 +159,7 @@ internal fun Composer(
     onAttachPhoto: () -> Unit,
     onAttachFile: () -> Unit,
     onPaste: (() -> Unit)? = null,
+    onAttachments: (List<PromptAttachment?>) -> Unit,
     modifier: Modifier = Modifier,
     voice: VoiceInput? = null,
     onDictate: () -> Unit = {},
