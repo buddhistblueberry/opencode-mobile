@@ -135,7 +135,7 @@ private fun readFile(url: NSURL): PromptAttachment? {
  * [AttachmentLimits.MAX_IMAGE_SIDE] pixels on the longer side.
  */
 @OptIn(ExperimentalForeignApi::class)
-private object AttachmentEncoder {
+internal object AttachmentEncoder {
     private val PASSTHROUGH_IMAGES = setOf("image/jpeg", "image/png", "image/gif", "image/webp")
 
     fun encode(data: NSData, mime: String, name: String): PromptAttachment? {
