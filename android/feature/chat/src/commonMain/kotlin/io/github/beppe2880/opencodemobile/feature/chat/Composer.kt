@@ -156,6 +156,7 @@ internal fun Composer(
     onEvent: (ChatEvent) -> Unit,
     onAttachPhoto: () -> Unit,
     onAttachFile: () -> Unit,
+    onPaste: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     voice: VoiceInput? = null,
     onDictate: () -> Unit = {},
@@ -325,7 +326,7 @@ internal fun Composer(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(OcSpacing.xs),
                     ) {
-                        if (!state.isBtw) AttachButton(onAttachPhoto, onAttachFile)
+                        if (!state.isBtw) AttachButton(onAttachPhoto, onAttachFile, onPaste)
                         AgentSelector(state.agents, state.agent, onSelect = { onEvent(ChatEvent.SelectAgent(it)) })
                         ModelButton(
                             model = state.model,
@@ -566,7 +567,7 @@ private fun ShellHint(directory: String) {
 }
 
 @Composable
-private fun AttachButton(onAttachPhoto: () -> Unit, onAttachFile: () -> Unit) {
+private fun AttachButton(onAttachPhoto: () -> Unit, onAttachFile: () -> Unit, onPaste: (() -> Unit)? = null) {
     val c = OcTheme.colors
     var open by rememberSaveable { mutableStateOf(false) }
     Box {
@@ -594,6 +595,15 @@ private fun AttachButton(onAttachPhoto: () -> Unit, onAttachFile: () -> Unit) {
                     onAttachFile()
                 },
                 modifier = Modifier.testTag("chat_attach_file"),
+            )
+            if (onPaste != null) DropdownMenuItem(
+                text = { Text(stringResource(Res.string.chat_attach_paste), color = c.textBase) },
+                leadingIcon = { Icon(Icons.Outlined.ContentPaste, null, tint = c.iconBase) },
+                onClick = {
+                    open = false
+                    onPaste()
+                },
+                modifier = Modifier.testTag("chat_attach_paste"),
             )
         }
     }

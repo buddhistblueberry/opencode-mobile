@@ -134,6 +134,7 @@
     <string name="chat_attach">Attach</string>
     <string name="chat_attach_photo">Photo</string>
     <string name="chat_attach_file">File</string>
+    <string name="chat_attach_paste">Paste image</string>
     <string name="chat_remove_attachment">Remove %1$s</string>
     <string name="chat_open_image">Open image</string>
     <string name="chat_close_preview">Close</string>
