@@ -41,6 +41,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
@@ -159,7 +160,6 @@ internal fun Composer(
     onAttachPhoto: () -> Unit,
     onAttachFile: () -> Unit,
     onPaste: (() -> Unit)? = null,
-    onAttachments: (List<PromptAttachment?>) -> Unit,
     modifier: Modifier = Modifier,
     voice: VoiceInput? = null,
     onDictate: () -> Unit = {},
@@ -239,7 +239,7 @@ internal fun Composer(
                 if (text.text.toString() != state.draft) {
                     text.edit {
                         replace(0, length, state.draft)
-                        placeCursorAfterCharAt(length)
+                        placeCursorAtEnd()
                     }
                 }
             }
@@ -256,7 +256,7 @@ internal fun Composer(
                     val (spoken, cursor) = insertSpoken(text.text.toString(), text.selection.min, text.selection.max, pending.text)
                     text.edit {
                         replace(0, length, spoken)
-                        placeCursorAfterCharAt(cursor)
+                        placeCursorBeforeCharAt(cursor)
                     }
                     onEvent(ChatEvent.DraftChanged(spoken))
                     onVoice(VoiceInputEvent.TranscriptInserted(pending.id))
