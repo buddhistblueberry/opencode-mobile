@@ -3,17 +3,15 @@ package io.github.beppe2880.opencodemobile.feature.chat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
-import platform.Foundation.dataWithContentsOfURL
-import platform.Foundation.getBytes
 import platform.UIKit.UIImage
-import platform.UIKit.UIPasteboard
 import platform.UIKit.UIImageJPEGRepresentation
+import platform.UIKit.UIPasteboard
 import platform.posix.memcpy
 
 /**
