@@ -254,6 +254,7 @@ private fun PreviewComposer(state: ChatState) {
         onEvent = {},
         onAttachPhoto = {},
         onAttachFile = {},
+        onAttachments = {},
         voice = if (state.dictation) VoiceInput(listening = false, level = 0f) else null,
     )
 }
