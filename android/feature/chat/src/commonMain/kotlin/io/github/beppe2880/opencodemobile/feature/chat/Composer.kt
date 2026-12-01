@@ -219,6 +219,11 @@ internal fun Composer(
                 }
             }
             val quoteStyle = remember(c) { QuoteVisualTransformation(SpanStyle(color = c.textMuted)) }
+            // Pasting a screenshot, or inserting a clipboard image from the keyboard, attaches it.
+            val contentReceiver = rememberComposerContentReceiver { read ->
+                if (read.any { it == null }) onEvent(ChatEvent.AttachmentFailed)
+                read.filterNotNull().takeIf { it.isNotEmpty() }?.let { onEvent(ChatEvent.AddAttachments(it)) }
+            }
             // Keeps the selection; when the ViewModel rewrites the draft (picked mention or
             // command, reverted prompt) the cursor moves to the end of the new text.
             var field by remember { mutableStateOf(TextFieldValue(state.draft, TextRange(state.draft.length))) }
@@ -261,6 +266,7 @@ internal fun Composer(
                                 .heightIn(min = 40.dp)
                                 .focusRequester(focus)
                                 .semantics { contentDescription = placeholder }
+                                .then(contentReceiver)
                                 .testTag("chat_composer_field"),
                             decorationBox = { inner ->
                                 Box(contentAlignment = Alignment.CenterStart) {
