@@ -84,9 +84,7 @@ private fun pastedName(mime: String): String = "pasted_image." + when (mime) {
 /** The original bytes and MIME of the first image type on the pasteboard, if any. */
 @OptIn(ExperimentalForeignApi::class)
 private fun originalImage(pasteboard: UIPasteboard): Pair<NSData, String>? {
-    val types = (pasteboard.types as? List<*>)?.mapNotNull { it as? String }.orEmpty()
     for ((uti, mime) in IMAGE_TYPES) {
-        if (uti !in types) continue
         pasteboard.dataForPasteboardType(uti)?.let { return it to mime }
     }
     return null
