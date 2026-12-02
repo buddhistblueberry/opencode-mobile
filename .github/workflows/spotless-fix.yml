@@ -1,0 +1,52 @@
+name: Spotless fix
+
+# Fork-only helper: CI is the only build machine (no local Gradle on this device), so
+# formatting is applied here and committed back to the branch. Not part of the upstream
+# pull request.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to format and push to
+        required: true
+        default: feat/composer-image-paste
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spotless-fix-${{ inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  format:
+    name: Apply Spotless
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+      - name: spotlessApply
+        working-directory: android
+        run: ./gradlew spotlessApply --console=plain
+      - name: Commit and push if changed
+        run: |
+          if git diff --quiet; then
+            echo "Nothing to format"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style: apply spotless formatting"
+          git push origin HEAD:${{ inputs.branch }}
