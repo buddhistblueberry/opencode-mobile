@@ -1694,7 +1694,7 @@ class ChatViewModelTest {
         advanceUntilIdle()
         val photo = PromptAttachment("data:image/png;base64,AA==", "shot.png", "image/png")
 
-        vm.onEvent(ChatEvent.ReadAttachments(listOf(null, photo)))
+        vm.onEvent(ChatEvent.ReadAttachments(listOf(null, photo).toReadResult()))
 
         assertEquals(listOf(photo), vm.state.value.uploads)
         assertEquals(

@@ -8,7 +8,7 @@ import io.github.beppe2880.opencodemobile.core.domain.PromptAttachment
  * A [Modifier] that turns images pasted into the composer, or inserted by the keyboard, into
  * [PromptAttachment]s. Android reads them; iOS returns [Modifier] unchanged.
  *
- * [onRead] gets one entry per received file, null for one that could not be read or is too large.
+ * [onRead] gets one result per read: the files it could take, and how many it could not.
  */
 @Composable
-internal expect fun rememberComposerContentReceiver(onRead: (List<PromptAttachment?>) -> Unit): Modifier
+internal expect fun rememberComposerContentReceiver(onRead: (AttachmentReadResult) -> Unit): Modifier

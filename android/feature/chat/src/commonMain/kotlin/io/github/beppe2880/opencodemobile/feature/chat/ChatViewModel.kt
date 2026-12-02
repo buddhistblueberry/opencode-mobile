@@ -392,7 +392,15 @@ class ChatViewModel(
             }
             ChatEvent.Back -> sendEffect(ChatEffect.NavigateBack)
             is ChatEvent.AddAttachments -> addAttachments(event.attachments)
-            is ChatEvent.ReadAttachments -> readAttachments(event.attachments)
+            is ChatEvent.ReadAttachments -> when (val result = event.result) {
+                is AttachmentReadResult.Success -> {
+                    if (result.skipped > 0) {
+                        sendEffect(ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachment_failed)))
+                    }
+                    addAttachments(result.attachments)
+                }
+                is AttachmentReadResult.Failed -> sendEffect(ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachment_failed)))
+            }
             is ChatEvent.RemoveAttachment -> updateState { s -> s.copy(attachments = s.attachments.filterNot { it.uri == event.uri }) }
             is ChatEvent.PreviewAttachment -> previewAttachment(event.uri)
             is ChatEvent.OpenImage -> openImage(event.messageId, event.index)
@@ -475,14 +483,6 @@ class ChatViewModel(
         if (overflow) {
             sendEffect(ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachments_limit, listOf(AttachmentLimits.MAX_PICKED))))
         }
-    }
-
-    /** A read from a picker, the pasteboard or the keyboard: null entries failed, the rest are added. */
-    private fun readAttachments(attachments: List<PromptAttachment?>) {
-        if (attachments.any { it == null }) {
-            sendEffect(ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachment_failed)))
-        }
-        attachments.filterNotNull().takeIf { it.isNotEmpty() }?.let(::addAttachments)
     }
 
     private fun refreshRunning() {

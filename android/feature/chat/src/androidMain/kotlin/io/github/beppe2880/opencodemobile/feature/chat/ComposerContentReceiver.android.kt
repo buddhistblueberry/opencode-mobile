@@ -12,14 +12,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import io.github.beppe2880.opencodemobile.core.domain.PromptAttachment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal actual fun rememberComposerContentReceiver(onRead: (List<PromptAttachment?>) -> Unit): Modifier {
+internal actual fun rememberComposerContentReceiver(onRead: (AttachmentReadResult) -> Unit): Modifier {
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     val currentOnRead by rememberUpdatedState(onRead)
@@ -43,9 +42,7 @@ internal actual fun rememberComposerContentReceiver(onRead: (List<PromptAttachme
             if (received.isNotEmpty() || failed) {
                 scope.launch {
                     val attachments = withContext(Dispatchers.IO) { received.map { AttachmentReader.encode(it) } }
-                    val result = attachments.toMutableList<PromptAttachment?>()
-                    if (failed) result += null
-                    currentOnRead(result)
+                    currentOnRead(if (failed) (attachments + null).toReadResult() else attachments.toReadResult())
                 }
             }
             remaining

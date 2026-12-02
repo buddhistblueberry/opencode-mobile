@@ -27,14 +27,15 @@ import java.nio.ByteBuffer
 import kotlin.math.max
 
 @Composable
-internal actual fun rememberAttachmentPicker(onRead: (List<PromptAttachment?>) -> Unit): AttachmentPicker {
+internal actual fun rememberAttachmentPicker(onRead: (AttachmentReadResult) -> Unit): AttachmentPicker {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentOnRead by rememberUpdatedState(onRead)
     val readAttachments: (List<Uri>) -> Unit = { uris ->
         if (uris.isNotEmpty()) {
             scope.launch {
-                currentOnRead(withContext(Dispatchers.IO) { uris.map { AttachmentReader.read(context.contentResolver, it) } })
+                val read = withContext(Dispatchers.IO) { uris.map { AttachmentReader.read(context.contentResolver, it) } }
+                currentOnRead(read.toReadResult())
             }
         }
     }

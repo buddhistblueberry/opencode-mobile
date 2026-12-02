@@ -367,6 +367,22 @@ fun List<ModelInfo>.labelFor(ref: ModelRef): ModelLabel =
     firstOrNull { it.ref.key == ref.key }?.let { ModelLabel(it.name, it.providerName) }
         ?: ModelLabel(ref.id, ref.providerId)
 
+/** The outcome of reading files from a picker, the pasteboard or the keyboard. */
+sealed interface AttachmentReadResult {
+    /** The files that could be read; [skipped] ones could not be read and were left out. */
+    data class Success(val attachments: List<PromptAttachment>, val skipped: Int = 0) : AttachmentReadResult
+
+    /** Nothing could be read: the source was empty, unsupported or unreadable. */
+    data class Failed(val cause: Throwable? = null) : AttachmentReadResult
+}
+
+/** Folds one entry per offered file, null for one that could not be read, into a result. */
+fun List<PromptAttachment?>.toReadResult(): AttachmentReadResult {
+    val attachments = filterNotNull()
+    val skipped = size - attachments.size
+    return if (attachments.isEmpty()) AttachmentReadResult.Failed() else AttachmentReadResult.Success(attachments, skipped)
+}
+
 sealed interface ChatEvent {
     data class ExportSheet(val open: Boolean) : ChatEvent
     data class SelectExportFormat(val format: TranscriptFormat) : ChatEvent
@@ -459,8 +475,8 @@ sealed interface ChatEvent {
     /** Files read from the system pickers, ready to send. */
     data class AddAttachments(val attachments: List<PromptAttachment>) : ChatEvent
 
-    /** Files read from a picker, the pasteboard or the keyboard; a null entry could not be read. */
-    data class ReadAttachments(val attachments: List<PromptAttachment?>) : ChatEvent
+    /** The outcome of a read from a picker, the pasteboard or the keyboard. */
+    data class ReadAttachments(val result: AttachmentReadResult) : ChatEvent
     data class RemoveAttachment(val uri: String) : ChatEvent
 
     /** Opens an attachment of the composer full screen. */

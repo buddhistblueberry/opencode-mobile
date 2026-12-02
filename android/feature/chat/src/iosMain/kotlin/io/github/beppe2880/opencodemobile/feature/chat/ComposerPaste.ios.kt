@@ -36,9 +36,9 @@ private val IMAGE_TYPES = listOf(
  */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-internal actual fun rememberPasteImageAction(onAttachments: (List<PromptAttachment?>) -> Unit): (() -> Unit)? {
+internal actual fun rememberPasteImageAction(onRead: (AttachmentReadResult) -> Unit): (() -> Unit)? {
     val scope = rememberCoroutineScope()
-    val currentOnAttachments by rememberUpdatedState(onAttachments)
+    val currentOnRead by rememberUpdatedState(onRead)
     val mutex = remember { Mutex() }
 
     return remember(scope, mutex) {
@@ -47,13 +47,13 @@ internal actual fun rememberPasteImageAction(onAttachments: (List<PromptAttachme
                 if (!mutex.tryLock()) return@launch
                 try {
                     val pasteboard = UIPasteboard.generalPasteboard
-                    val attachments = withContext(Dispatchers.IO) {
+                    val read: List<PromptAttachment?> = withContext(Dispatchers.IO) {
                         val original = originalImage(pasteboard)
                         if (original != null) {
                             listOf(AttachmentEncoder.encode(original.first, original.second, pastedName(original.second)))
                         } else {
                             pasteboard.images
-                                ?.mapNotNull { image ->
+                                ?.map { image ->
                                     val png = (image as? UIImage)?.let { UIImagePNGRepresentation(it) }
                                     png?.let { AttachmentEncoder.encode(it, "image/png", "pasted_image.png") }
                                 }
@@ -61,7 +61,7 @@ internal actual fun rememberPasteImageAction(onAttachments: (List<PromptAttachme
                         }
                     }
                     // Nothing to paste: report it instead of leaving the tap without an answer.
-                    currentOnAttachments(attachments.ifEmpty { listOf(null) })
+                    currentOnRead(read.toReadResult())
                 } finally {
                     mutex.unlock()
                 }
