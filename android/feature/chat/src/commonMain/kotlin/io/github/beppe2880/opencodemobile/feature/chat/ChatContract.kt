@@ -458,6 +458,9 @@ sealed interface ChatEvent {
 
     /** Files read from the system pickers, ready to send. */
     data class AddAttachments(val attachments: List<PromptAttachment>) : ChatEvent
+
+    /** Files read from a picker, the pasteboard or the keyboard; a null entry could not be read. */
+    data class ReadAttachments(val attachments: List<PromptAttachment?>) : ChatEvent
     data class RemoveAttachment(val uri: String) : ChatEvent
 
     /** Opens an attachment of the composer full screen. */
@@ -476,8 +479,6 @@ sealed interface ChatEvent {
     data class PreviewPage(val index: Int) : ChatEvent
     data object ClosePreview : ChatEvent
 
-    /** A picked file could not be read or is too large. */
-    data object AttachmentFailed : ChatEvent
     data class PickSuggestion(val suggestion: Suggestion) : ChatEvent
 
     data class FormAnswerChanged(val key: String, val answer: FormAnswer?) : ChatEvent

@@ -391,16 +391,8 @@ class ChatViewModel(
                 s.copy(toggledPermissions = s.toggledPermissions.toggle(event.requestId, event.collapsed != s.permissionsCollapsedByDefault))
             }
             ChatEvent.Back -> sendEffect(ChatEffect.NavigateBack)
-            is ChatEvent.AddAttachments -> {
-                val merged = (state.value.attachments + event.attachments).distinctBy { it.uri }
-                val uploads = merged.filter { it.mention == null }
-                // Mentions are files the prompt references, not uploads: they never count.
-                val kept = merged.filter { it.mention != null } + uploads.take(AttachmentLimits.MAX_PICKED)
-                updateState { it.copy(attachments = kept) }
-                if (uploads.size > AttachmentLimits.MAX_PICKED) {
-                    sendEffect(ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachments_limit, listOf(AttachmentLimits.MAX_PICKED))))
-                }
-            }
+            is ChatEvent.AddAttachments -> addAttachments(event.attachments)
+            is ChatEvent.ReadAttachments -> readAttachments(event.attachments)
             is ChatEvent.RemoveAttachment -> updateState { s -> s.copy(attachments = s.attachments.filterNot { it.uri == event.uri }) }
             is ChatEvent.PreviewAttachment -> previewAttachment(event.uri)
             is ChatEvent.OpenImage -> openImage(event.messageId, event.index)
@@ -408,7 +400,6 @@ class ChatViewModel(
             is ChatEvent.LoadToolMedia -> loadToolMedia(event.messageId, event.callId)
             is ChatEvent.PreviewPage -> showPreviewPage(event.index)
             ChatEvent.ClosePreview -> closePreview()
-            ChatEvent.AttachmentFailed -> sendEffect(ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachment_failed)))
             is ChatEvent.PickSuggestion -> pickSuggestion(event.suggestion)
             is ChatEvent.FormAnswerChanged -> updateState { s ->
                 s.copy(formAnswers = if (event.answer == null) s.formAnswers - event.key else s.formAnswers + (event.key to event.answer))
@@ -465,6 +456,33 @@ class ChatViewModel(
             is ChatEvent.EditQueued -> editQueued(event.id)
             is ChatEvent.RemoveQueued -> removeQueued(event.id)
         }
+    }
+
+    /**
+     * Adds attachments from any source. The merge and the cap run inside one [updateState], so
+     * two reads arriving together cannot both start from the same snapshot and drop a file.
+     * Mentions are files the prompt references, not uploads: they never count.
+     */
+    private fun addAttachments(attachments: List<PromptAttachment>) {
+        var overflow = false
+        updateState { s ->
+            val merged = (s.attachments + attachments).distinctBy { it.uri }
+            val uploads = merged.filter { it.mention == null }
+            val kept = merged.filter { it.mention != null } + uploads.take(AttachmentLimits.MAX_PICKED)
+            overflow = uploads.size > AttachmentLimits.MAX_PICKED
+            s.copy(attachments = kept)
+        }
+        if (overflow) {
+            sendEffect(ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachments_limit, listOf(AttachmentLimits.MAX_PICKED))))
+        }
+    }
+
+    /** A read from a picker, the pasteboard or the keyboard: null entries failed, the rest are added. */
+    private fun readAttachments(attachments: List<PromptAttachment?>) {
+        if (attachments.any { it == null }) {
+            sendEffect(ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachment_failed)))
+        }
+        attachments.filterNotNull().takeIf { it.isNotEmpty() }?.let(::addAttachments)
     }
 
     private fun refreshRunning() {

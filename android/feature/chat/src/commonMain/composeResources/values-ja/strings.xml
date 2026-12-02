@@ -133,7 +133,7 @@
     <string name="chat_tool_media_image">エージェントが読み込んだ画像: %1$s</string>
     <string name="chat_tool_media_video">動画: %1$s、%2$s</string>
     <string name="chat_tool_media_file">エージェントからのファイル: %1$s、%2$s</string>
-    <string name="chat_attachment_failed">ファイルを添付できませんでした（最大 10 MB）</string>
+    <string name="chat_attachment_failed">ファイルを添付できませんでした。大きすぎるか、読み取れない可能性があります。</string>
     <string name="chat_attachments_limit">一度に最大%1$d件の添付ファイル</string>
     <string name="chat_dictation_start">音声入力</string>
     <string name="chat_dictation_stop">音声入力を停止</string>

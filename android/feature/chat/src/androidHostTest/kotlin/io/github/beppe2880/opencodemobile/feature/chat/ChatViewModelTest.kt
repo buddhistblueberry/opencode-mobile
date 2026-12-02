@@ -1661,7 +1661,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `pasting more than five uploads keeps the first five and says so`() = runTest(main.testDispatcher) {
+    fun `adding more than five uploads keeps the first five and says so`() = runTest(main.testDispatcher) {
         val vm = vm()
         advanceUntilIdle()
         val photos = (1..6).map { PromptAttachment("data:image/png;base64,AA==$it", "shot$it.png", "image/png") }
@@ -1686,6 +1686,21 @@ class ChatViewModelTest {
 
         assertEquals(listOf(note) + photos.take(5), vm.state.value.attachments)
         assertTrue(vm.state.value.uploads.none { it.mention != null })
+    }
+
+    @Test
+    fun `a failed read shows the attachment error and keeps the readable files`() = runTest(main.testDispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+        val photo = PromptAttachment("data:image/png;base64,AA==", "shot.png", "image/png")
+
+        vm.onEvent(ChatEvent.ReadAttachments(listOf(null, photo)))
+
+        assertEquals(listOf(photo), vm.state.value.uploads)
+        assertEquals(
+            ChatEffect.ShowMessage(UiText.Resource(Res.string.chat_attachment_failed)),
+            vm.effect.first(),
+        )
     }
 
     @Test

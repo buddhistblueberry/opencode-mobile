@@ -228,10 +228,9 @@ internal fun Composer(
             }
             val quoteStyle = remember(c) { QuoteOutputTransformation(SpanStyle(color = c.textMuted)) }
             // Pasting a screenshot, or inserting a clipboard image from the keyboard, attaches it.
-            val contentReceiver = rememberComposerContentReceiver { read ->
-                if (read.any { it == null }) onEvent(ChatEvent.AttachmentFailed)
-                read.filterNotNull().takeIf { it.isNotEmpty() }?.let { onEvent(ChatEvent.AddAttachments(it)) }
-            }
+            val contentReceiver = rememberComposerContentReceiver { read -> onEvent(ChatEvent.ReadAttachments(read)) }
+            // On iOS the field's own edit menu also gets a "Paste image" item.
+            val pasteMenu = rememberComposerPasteMenu(onPaste)
             // The field keeps its own selection. When the ViewModel rewrites the draft (picked
             // mention or command, reverted prompt, send) the new text replaces it, cursor at the end.
             val text = rememberTextFieldState(state.draft)
@@ -294,6 +293,7 @@ internal fun Composer(
                                 .focusRequester(focus)
                                 .semantics { contentDescription = placeholder }
                                 .then(contentReceiver)
+                                .then(pasteMenu)
                                 .testTag("chat_composer_field"),
                             textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.textBase),
                             cursorBrush = SolidColor(c.bgAccent),

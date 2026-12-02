@@ -142,7 +142,7 @@
     <string name="chat_tool_media_image">Immagine letta dall'agente: %1$s</string>
     <string name="chat_tool_media_video">Video: %1$s, %2$s</string>
     <string name="chat_tool_media_file">File dall'agente: %1$s, %2$s</string>
-    <string name="chat_attachment_failed">Impossibile allegare il file (max 10 MB)</string>
+    <string name="chat_attachment_failed">Impossibile allegare il file. Potrebbe essere troppo grande o illeggibile.</string>
     <string name="chat_attachments_limit">Fino a %1$d allegati alla volta</string>
     <string name="chat_dictation_start">Detta</string>
     <string name="chat_dictation_stop">Interrompi dettatura</string>

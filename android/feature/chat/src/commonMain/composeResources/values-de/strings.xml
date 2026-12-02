@@ -142,7 +142,7 @@
     <string name="chat_tool_media_image">Vom Agenten gelesenes Bild: %1$s</string>
     <string name="chat_tool_media_video">Video: %1$s, %2$s</string>
     <string name="chat_tool_media_file">Datei vom Agenten: %1$s, %2$s</string>
-    <string name="chat_attachment_failed">Datei konnte nicht angehängt werden (max. 10 MB)</string>
+    <string name="chat_attachment_failed">Die Datei konnte nicht angehängt werden. Sie ist möglicherweise zu groß oder unlesbar.</string>
     <string name="chat_attachments_limit">Bis zu %1$d Anhänge gleichzeitig</string>
     <string name="chat_dictation_start">Diktieren</string>
     <string name="chat_dictation_stop">Diktat beenden</string>
