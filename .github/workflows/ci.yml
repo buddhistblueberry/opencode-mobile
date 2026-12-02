@@ -18,8 +18,8 @@ jobs:
     name: Spotless fix
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Fork PRs get formatting auto-applied + pushed back; upstream PRs must be clean already.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    # Fork PRs get formatting auto-applied + pushed back; CI runs in this fork's repo.
+    if: github.event_name == 'pull_request'
     permissions:
       contents: write
     steps:
