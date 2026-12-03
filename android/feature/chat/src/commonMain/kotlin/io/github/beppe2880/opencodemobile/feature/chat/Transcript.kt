@@ -217,6 +217,8 @@ internal fun Transcript(
                             modifier = Modifier.widthIn(max = OcSpacing.contentMaxWidth).fillMaxWidth().padding(horizontal = OcSpacing.gutter),
                             liveGroupKey = liveGroupKey,
                             keptOpen = keptOpen,
+                            pinnedGroupOpen = { key -> state.pinnedGroupOpen(key) },
+                            onGroupOpenChange = { key, open -> onEvent(ChatEvent.SetGroupOpen(key, open)) },
                             onUserActions = { actionsFor = it },
                         )
                     }
@@ -315,6 +317,10 @@ internal fun TranscriptItem(
     modifier: Modifier = Modifier,
     liveGroupKey: String? = null,
     keptOpen: (String) -> Boolean = { false },
+    /** The user's own open/closed choice per group key; null when they never tapped it. */
+    pinnedGroupOpen: (String) -> Boolean? = { null },
+    /** Reports the open state the user asked for on a group. */
+    onGroupOpenChange: (String, Boolean) -> Unit = { _, _ -> },
     onUserActions: ((String) -> Unit)? = null,
 ) {
     val defaultToolsExpanded = state.expandToolsByDefault
@@ -380,6 +386,8 @@ internal fun TranscriptItem(
                 live = state.live,
                 fullCommands = state.showFullCommands,
                 inLiveGroup = item.key == liveGroupKey,
+                pinnedOpen = pinnedGroupOpen("g:${item.key}"),
+                onOpenChange = { onGroupOpenChange("g:${item.key}", it) },
                 details = state.showToolDetails || keptOpen(item.key),
                 onCopy = onCopy,
             )
@@ -390,6 +398,10 @@ internal fun TranscriptItem(
                 directory = state.directory,
                 expanded = state.isExpanded("a:${item.key}", defaultToolsExpanded || keptOpen(item.key)),
                 inLiveGroup = item.key == liveGroupKey,
+                pinnedOpen = pinnedGroupOpen("a:${item.key}"),
+                onOpenChange = { onGroupOpenChange("a:${item.key}", it) },
+                pinnedGroupOpen = pinnedGroupOpen,
+                onGroupOpenChange = onGroupOpenChange,
                 details = state.showToolDetails || keptOpen(item.key),
                 defaultToolsExpanded = defaultToolsExpanded,
                 isExpanded = isExpanded,

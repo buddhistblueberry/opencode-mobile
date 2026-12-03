@@ -77,6 +77,12 @@ data class ChatState(
     val closeModelPickerOnSelect: Boolean = true,
     /** Keys whose expansion differs from the default (see [isExpanded]). */
     val toggled: Set<String> = emptySet(),
+    /**
+     * Tool and activity groups the user opened or closed by hand (true = open). Wins over the
+     * group's default and over live follow, so a manual collapse is not undone by a running
+     * command (issue #306).
+     */
+    val groupOpen: Map<String, Boolean> = emptyMap(),
     val expandToolsByDefault: Boolean = false,
     /** Which running work stays open (settings); null when following is off. */
     val live: LiveFollow? = LiveFollow(),
@@ -201,6 +207,9 @@ data class ChatState(
     val modelLabel: ModelLabel? get() = model?.let(models::labelFor)
 
     fun isExpanded(key: String, defaultExpanded: Boolean = false): Boolean = (key in toggled) != defaultExpanded
+
+    /** A tool group the user pinned open or closed; null when only the default and live follow decide. */
+    fun pinnedGroupOpen(key: String): Boolean? = groupOpen[key]
 
     fun isPermissionCollapsed(requestId: String): Boolean = (requestId in toggledPermissions) != permissionsCollapsedByDefault
 
@@ -487,6 +496,9 @@ sealed interface ChatEvent {
     /** The transcript scrolled; null once back at the bottom. */
     data class ScrollMoved(val anchor: ScrollMemory.Anchor?) : ChatEvent
     data class Toggle(val key: String) : ChatEvent
+
+    /** Opens or closes a tool group by hand; [open] is the state the user asked for. */
+    data class SetGroupOpen(val key: String, val open: Boolean) : ChatEvent
     data class SelectAgent(val agent: String) : ChatEvent
     data class ModelSheet(val open: Boolean) : ChatEvent
     data class SelectModel(val model: ModelRef) : ChatEvent
