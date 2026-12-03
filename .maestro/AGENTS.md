@@ -29,6 +29,7 @@ with `adb shell pkill -f mobilecli` and retry; Mobile MCP restarts it on demand.
 | `smoke/launch.yaml` | App starts on Connect or Sessions |
 | `connect/pair-manual.yaml` | Clears data, pairs with URL + code, lands on Sessions |
 | `sessions/open-session.yaml` | Searches sessions, opens one, returns |
+| `chat/collapse-running-tools.yaml` | Closes a running tool group and checks it stays closed (needs a shell already running) |
 
 ## Rules
 
