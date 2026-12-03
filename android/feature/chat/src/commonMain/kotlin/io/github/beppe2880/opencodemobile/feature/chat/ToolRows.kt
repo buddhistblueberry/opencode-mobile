@@ -63,6 +63,19 @@ import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_tool_runni
 import io.github.beppe2880.opencodemobile.feature.chat.resources.chat_used_tools
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Whether a tool group shows its rows.
+ *
+ * [pinnedOpen] is the user's own choice, when they have tapped the group; it wins over both the
+ * default and [live]. Otherwise the group opens when it is expanded by default or when live
+ * follow is showing work in it.
+ */
+internal fun isExpandedToolGroup(
+    expanded: Boolean,
+    pinnedOpen: Boolean?,
+    live: Boolean,
+): Boolean = pinnedOpen ?: (expanded || live)
+
 /** "Used 2 Read, Shell" summary row; expands into per-tool rows. */
 @Composable
 internal fun ToolsGroup(
@@ -76,6 +89,10 @@ internal fun ToolsGroup(
     onOpenFile: (String) -> Unit = {},
     live: LiveFollow? = null,
     fullCommands: Boolean = false,
+    /** The user's own open/closed choice for this group, when they have tapped it. */
+    pinnedOpen: Boolean? = null,
+    /** Reports the open state the user asked for; defaults to flipping the transient toggle. */
+    onOpenChange: (Boolean) -> Unit = { onToggle("g:${item.key}") },
     /** The agent is still working on this group: the tools [live] covers stay open. */
     inLiveGroup: Boolean = false,
     /** Rows open on their output when the group opens; tapping one folds it. */
@@ -84,15 +101,16 @@ internal fun ToolsGroup(
     onCopy: (String) -> Unit = {},
 ) {
     val c = OcTheme.colors
-    // Work in progress stays open so it can be followed live; it folds back once done.
-    val open = expanded || (live != null && (inLiveGroup || item.running) && item.tools.any(live::covers))
+    // The user's tap wins over live follow; a running command does not reopen a closed group.
+    val liveFollows = live != null && (inLiveGroup || item.running) && item.tools.any(live::covers)
+    val open = isExpandedToolGroup(expanded, pinnedOpen, liveFollows)
     Column(modifier = modifier.fillMaxWidth()) {
         GroupSummary(
             summary = toolsSummary(item.tools, thinking = null),
             running = item.running,
             failed = item.failed > 0,
             expanded = open,
-            onToggle = { onToggle("g:${item.key}") },
+            onToggle = { onOpenChange(!open) },
             testTag = "chat_tools_${item.key}",
             tools = item.tools,
             onCopy = onCopy,
@@ -144,6 +162,14 @@ internal fun ActivityGroup(
     fullCommands: Boolean = false,
     /** The agent is still working on this group: its newest tools stay open between calls. */
     inLiveGroup: Boolean = false,
+    /** The user's own open/closed choice for this group, when they have tapped it. */
+    pinnedOpen: Boolean? = null,
+    /** Reports the open state the user asked for; defaults to flipping the transient toggle. */
+    onOpenChange: (Boolean) -> Unit = { onToggle("a:${item.key}") },
+    /** The user's choice for the inner tool groups, keyed by "g:<key>". */
+    pinnedGroupOpen: (String) -> Boolean? = { null },
+    /** Reports the open state the user asked for on an inner tool group. */
+    onGroupOpenChange: (String, Boolean) -> Unit = { key, _ -> onToggle(key) },
     /** Inner tool groups open with every tool's output when this group opens. */
     details: Boolean = false,
     /** Copies a GitHub link of a row (long press on its "Open" action). */
@@ -157,14 +183,15 @@ internal fun ActivityGroup(
     }
     val followed = live != null &&
         (item.tools.any(live::covers) || (live.thinking && item.thoughts.any { it.streaming }))
-    val open = expanded || (followed && (inLiveGroup || item.running))
+    // A manual collapse stays closed while the agent works; only a tap reopens it.
+    val open = isExpandedToolGroup(expanded, pinnedOpen, followed && (inLiveGroup || item.running))
     Column(modifier = modifier.fillMaxWidth()) {
         GroupSummary(
             summary = toolsSummary(item.tools, thinking),
             running = item.running,
             failed = item.failed > 0,
             expanded = open,
-            onToggle = { onToggle("a:${item.key}") },
+            onToggle = { onOpenChange(!open) },
             testTag = "chat_activity_${item.key}",
             tools = item.tools,
             onCopy = onCopy,
@@ -201,6 +228,8 @@ internal fun ActivityGroup(
                             live = live,
                             fullCommands = fullCommands,
                             inLiveGroup = inLiveGroup && entry === latestTools,
+                            pinnedOpen = pinnedGroupOpen("g:${entry.key}"),
+                            onOpenChange = { onGroupOpenChange("g:${entry.key}", it) },
                             details = details,
                             onCopy = onCopy,
                         )

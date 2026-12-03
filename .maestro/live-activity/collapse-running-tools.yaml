@@ -1,0 +1,37 @@
+# Guards issue #306: a tool group the user closes while a command is still running must stay
+# closed. Precondition: the open chat already has a shell running, so `running_chip_shells`
+# is visible and its group has auto-opened. Start that command from a disposable session in a
+# scratch directory (see .maestro/AGENTS.md); this flow never prompts a real session.
+appId: io.github.beppe2880.opencodemobile.debug
+name: Chat - a manual collapse of a running tool group sticks
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: chat_transcript
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: running_chip_shells
+    timeout: 20000
+# Live follow opened the group: its inner tool row is on screen.
+- assertVisible:
+    id: "chat_tool_call_.*"
+- tapOn:
+    id: "chat_tools_.*"
+- extendedWaitUntil:
+    notVisible:
+      id: "chat_tool_call_.*"
+    timeout: 5000
+# The command keeps running while the group stays closed: this is the fix.
+- assertVisible:
+    id: running_chip_shells
+- takeScreenshot: .maestro/output/chat-collapse-running-tools
+# Tapping again reopens the group.
+- tapOn:
+    id: "chat_tools_.*"
+- extendedWaitUntil:
+    visible:
+      id: "chat_tool_call_.*"
+    timeout: 5000
